@@ -1,0 +1,2 @@
+# Keep Unix line endings in the repository and working copy (Swift, YAML and shell run on macOS).
+* text=auto eol=lf

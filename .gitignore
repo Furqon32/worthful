@@ -1,0 +1,12 @@
+# Swift Package Manager / Xcode build output
+.build/
+.swiftpm/
+DerivedData/
+*.xcresult
+build.log
+xcuserdata/
+*.xcuserstate
+
+# OS clutter
+.DS_Store
+Thumbs.db

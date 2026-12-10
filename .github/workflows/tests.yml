@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Show Xcode and Swift versions
         run: |
@@ -49,6 +49,9 @@ jobs:
           ')
           echo "Scheme: $SCHEME"
           echo "Simulator: $DEVICE"
+          ALL_SCHEMES=$(xcodebuild -list 2>/dev/null | sed -n '/Schemes:/,$p' | tail -n +2 | xargs | tr ' ' ',')
+          DEVICE_NAME=$(xcrun simctl list devices available | grep "$DEVICE" | sed -E 's/^ +//' | head -n 1)
+          echo "::notice title=Setup::Xcode $(xcodebuild -version | head -n 1 | cut -d' ' -f2) · scheme ${SCHEME} (all: ${ALL_SCHEMES}) · simulator ${DEVICE_NAME}"
           echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
           echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
 
@@ -66,18 +69,31 @@ jobs:
       - name: Summarize errors and failures
         if: failure()
         run: |
+          touch build.log
+          grep -E "error:|✘|Test .* failed|Expectation failed|recorded an issue|\*\* (BUILD|TEST) FAILED \*\*" build.log \
+            | sed -E "s#^.*/(Worthful|WorthfulTests)/#\1/#" \
+            | awk '!seen[$0]++' \
+            | head -n 120 > errors.txt || true
+          # Nothing matched (e.g. a setup problem): fall back to the end of the log.
+          if [ ! -s errors.txt ]; then tail -n 40 build.log > errors.txt; fi
+
           {
             echo "## Compile errors and test failures"
             echo
             echo "Copy everything in the box below and paste it into the chat."
             echo
             echo '```'
-            grep -E "error:|warning: .*Sendable|✘|Test .* failed|Expectation failed|recorded an issue|\*\* (BUILD|TEST) FAILED \*\*" build.log \
-              | sed -E "s#^.*/(Worthful|WorthfulTests)/#\1/#" \
-              | awk '!seen[$0]++' \
-              | head -n 200 || true
+            cat errors.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+          # Also publish them as annotations, which are readable without signing in
+          # (GitHub shows at most 10 per step, so send them in chunks).
+          split -l 15 errors.txt errors_chunk_
+          for chunk in errors_chunk_*; do
+            message=$(sed -e 's/%/%25/g' -e 's/\r//g' "$chunk" | awk 'BEGIN { ORS = "%0A" } { print }')
+            echo "::error title=Build log (${chunk#errors_chunk_})::${message}"
+          done
 
       - name: Summarize success
         if: success()
@@ -90,7 +106,7 @@ jobs:
 
       - name: Upload full log and test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test-results
           path: |

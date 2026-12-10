@@ -8,13 +8,16 @@ import SwiftData
 ///   Card Name or Last 4 → Shortcut Input › Card or Pass
 /// Turn off "Ask Before Running" and "Notify When Run" for zero-tap logging.
 struct LogApplePayTransactionIntent: AppIntent {
-    static let title: LocalizedStringResource = "Log Apple Pay Transaction"
-    static let description = IntentDescription(
-        "Records an Apple Pay purchase in Worthful and matches it to the right card. Runs in the background.",
-        categoryName: "Transactions"
-    )
-    static let openAppWhenRun: Bool = false
-    static let isDiscoverable: Bool = true
+    // Computed rather than stored so Swift 6 doesn't require these types to be Sendable.
+    static var title: LocalizedStringResource { "Log Apple Pay Transaction" }
+    static var description: IntentDescription {
+        IntentDescription(
+            "Records an Apple Pay purchase in Worthful and matches it to the right card. Runs in the background.",
+            categoryName: "Transactions"
+        )
+    }
+    static var openAppWhenRun: Bool { false }
+    static var isDiscoverable: Bool { true }
 
     /// Text, not a number: Shortcuts passes the Wallet amount as "SAR 42.50" / "$12.99",
     /// and text keeps full decimal precision.
